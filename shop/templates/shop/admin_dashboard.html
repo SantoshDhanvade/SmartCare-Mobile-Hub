@@ -1,0 +1,168 @@
+{% extends 'shop/base.html' %}
+{% block title %}Store Admin Control Center{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <span class="badge bg-warning text-dark fw-bold mb-1">ADMINISTRATION PORTAL</span>
+        <h3 class="fw-bold mb-0">Mobile Shop Management Dashboard</h3>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+        <a href="{% url 'shop:home' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-shop me-1"></i>View Store</a>
+        <a href="{% url 'shop:admin_inventory' %}" class="btn btn-primary btn-sm"><i class="bi bi-phone me-1"></i>Inventory ({{ new_devices_count }} New / {{ refurb_devices_count }} Refurb)</a>
+        <a href="{% url 'shop:admin_new_inventory' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add New Phone</a>
+        <a href="{% url 'shop:admin_refurb_inventory' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-recycle me-1"></i>Add Refurbished Phone</a>
+        <a href="{% url 'shop:admin_orders' %}" class="btn btn-secondary btn-sm"><i class="bi bi-bag-check me-1"></i>Orders ({{ purchase_orders_count }})</a>
+        <a href="{% url 'shop:admin_reports' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Reports</a>
+        <a href="{% url 'shop:admin_tradeins' %}" class="btn btn-success btn-sm"><i class="bi bi-arrow-left-right me-1"></i>Old Phone Trade-Ins</a>
+        <a href="{% url 'shop:admin_repairs' %}" class="btn btn-info btn-sm text-dark"><i class="bi bi-tools me-1"></i>Repair Slots &amp; Jobs</a>
+        <a href="{% url 'shop:admin_discounts' %}" class="btn btn-warning btn-sm text-dark"><i class="bi bi-tags me-1"></i>Discounts ({{ active_discounts_count }})</a>
+        <a href="{% url 'shop:admin_users' %}" class="btn btn-dark btn-sm"><i class="bi bi-people me-1"></i>Store Users ({{ total_users_count }})</a>
+        <a href="{% url 'shop:logout' %}" class="btn btn-outline-danger btn-sm">Sign out</a>
+    </div>
+</div>
+
+<!-- Financial & Operational KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-primary text-white">
+            <div class="card-body">
+                <div class="small text-white-50">Phone Sales Revenue</div>
+                <div class="fs-4 fw-bold">₹{{ total_sales_rev }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-info text-dark">
+            <div class="card-body">
+                <div class="small">Completed Repair Revenue</div>
+                <div class="fs-4 fw-bold">₹{{ total_repair_rev }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-success text-white">
+            <div class="card-body">
+                <div class="small text-white-50">Old Phone Buyback Payouts</div>
+                <div class="fs-4 fw-bold">₹{{ total_buyback_spent }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-dark text-white">
+            <div class="card-body">
+                <div class="small text-white-50">Stock (New / Refurbished)</div>
+                <div class="fs-4 fw-bold">{{ new_devices_count }} New / {{ refurb_devices_count }} Refurb</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Action Queue 1: Pending Old Phones to Check & Approve -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-warning text-dark py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-clipboard2-check-fill me-2"></i>Old Phones Awaiting Admin Check &amp; Approval</h6>
+                <a href="{% url 'shop:admin_tradeins' %}" class="btn btn-sm btn-dark">All Trade-Ins</a>
+            </div>
+            <div class="card-body">
+                {% for t in pending_tradeins %}
+                    <div class="border rounded p-3 mb-2 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>#{{ t.id }} {{ t.brand }} {{ t.model_name }} ({{ t.storage_gb }}GB)</strong>
+                            <div class="small text-muted">Seller: {{ t.seller.username }} &bull; IMEI: <code>{{ t.imei_number }}</code></div>
+                            <div class="small">Condition: <span class="badge bg-secondary">{{ t.get_condition_display }}</span> &bull; Expected: <strong>₹{{ t.customer_expected_price }}</strong></div>
+                        </div>
+                        <a href="{% url 'shop:admin_tradein_inspect' t.pk %}" class="btn btn-sm btn-primary fw-bold">
+                            Inspect &amp; Approve
+                        </a>
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-2">No pending trade-ins awaiting inspection.</p>
+                {% endfor %}
+
+                {% if approved_unlisted_tradeins %}
+                    <hr>
+                    <h6 class="small fw-bold text-success"><i class="bi bi-recycle me-1"></i>Approved Bought Old Phones Ready to Add as Refurbished Stock:</h6>
+                    {% for t in approved_unlisted_tradeins %}
+                        <div class="border border-success rounded p-2 mb-2 d-flex justify-content-between align-items-center bg-success-subtle">
+                            <div class="small">
+                                <strong>{{ t.brand }} {{ t.model_name }}</strong> (Bought for ₹{{ t.admin_evaluated_price }})
+                                <div class="text-muted">IMEI: <code>{{ t.imei_number }}</code></div>
+                            </div>
+                            <a href="{% url 'shop:admin_convert_refurbished' t.pk %}" class="btn btn-sm btn-success fw-bold">
+                                + Add to Refurbished Catalog
+                            </a>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Queue 2: Active Repair Bookings -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-info text-dark py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-wrench-adjustable-circle-fill me-2"></i>Active Mobile Repair Jobs</h6>
+                <a href="{% url 'shop:admin_repairs' %}" class="btn btn-sm btn-dark">Manage Slots &amp; Repairs</a>
+            </div>
+            <div class="card-body">
+                {% for r in active_repairs %}
+                    <div class="border rounded p-3 mb-2 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Repair #{{ r.id }}: {{ r.device_brand }} {{ r.device_model }}</strong>
+                            <div class="small text-muted">{{ r.get_issue_type_display }} &bull; Customer: {{ r.customer.username }}</div>
+                            <div class="small">Slot: {{ r.slot.date }} ({{ r.slot.start_time|time:"h:i A" }}) &bull; Status: <span class="badge bg-warning text-dark">{{ r.get_status_display }}</span></div>
+                        </div>
+                        <a href="{% url 'shop:admin_repair_update' r.pk %}" class="btn btn-sm btn-primary fw-bold">
+                            Update &amp; Bill
+                        </a>
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-0">All repair bookings are currently completed.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Official Receipts Across Store -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-dark text-white py-3">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-receipt me-2"></i>Recent Generated Receipts (Purchases, Repairs &amp; Buybacks)</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Receipt #</th>
+                        <th>Category</th>
+                        <th>Customer</th>
+                        <th>Item / Service Summary</th>
+                        <th>Discount</th>
+                        <th>Total</th>
+                        <th class="text-end">View / Print</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in recent_receipts %}
+                    <tr>
+                        <td><code>{{ rec.receipt_number }}</code></td>
+                        <td><span class="badge bg-secondary">{{ rec.get_receipt_type_display }}</span></td>
+                        <td>{{ rec.customer.username }}</td>
+                        <td>{{ rec.item_summary }}</td>
+                        <td class="text-success">-₹{{ rec.discount_amount }}</td>
+                        <td class="fw-bold">₹{{ rec.grand_total }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'shop:receipt_detail' rec.receipt_number %}" class="btn btn-sm btn-outline-primary">Open Receipt</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

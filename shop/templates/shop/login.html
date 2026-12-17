@@ -1,0 +1,40 @@
+{% extends 'shop/base.html' %}
+{% block title %}{% if admin_login %}Admin Login{% else %}Login{% endif %} - SmartCare Mobile Hub{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi {% if admin_login %}bi-shield-lock{% else %}bi-box-arrow-in-right{% endif %} me-2"></i>
+                    {% if admin_login %}Administrator Login{% else %}Store Login{% endif %}
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                {% if admin_login %}
+                    <p class="text-muted small">Sign in with an administrator or staff account to manage the store.</p>
+                {% endif %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Username</label>
+                        <input type="text" name="username" class="form-control" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">
+                        {% if admin_login %}Sign in to Admin Portal{% else %}Login{% endif %}
+                    </button>
+                </form>
+                {% if not admin_login %}
+                <div class="text-center mt-3 small">
+                    New customer? <a href="{% url 'shop:register' %}">Create an account</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

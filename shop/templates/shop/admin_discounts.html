@@ -1,0 +1,81 @@
+{% extends 'shop/base.html' %}
+{% block title %}Manage Store Discounts & Promo Codes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>Manage Store Discounts &amp; Promotional Offers</h4>
+    <a href="{% url 'shop:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Admin Home</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="mb-0 fw-bold">Configured Discounts (Add, Update, or Remove)</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Promo Code</th>
+                                <th>Campaign Name</th>
+                                <th>Value</th>
+                                <th>Applies To</th>
+                                <th>Min Spend</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in discounts %}
+                            <tr>
+                                <td><span class="badge bg-warning text-dark fs-6">{{ d.code }}</span></td>
+                                <td class="fw-bold">{{ d.name }}</td>
+                                <td>
+                                    {% if d.discount_type == 'PERCENTAGE' %}{{ d.value }}%{% else %}₹{{ d.value }}{% endif %}
+                                </td>
+                                <td>{{ d.get_scope_display }}</td>
+                                <td>₹{{ d.min_order_amount }}</td>
+                                <td>
+                                    {% if d.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Disabled</span>{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a href="{% url 'shop:admin_discount_edit' d.pk %}" class="btn btn-sm btn-outline-primary">Update</a>
+                                        <form method="post" action="{% url 'shop:admin_discount_delete' d.pk %}" onsubmit="return confirm('Delete this discount?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-warning text-dark py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-1"></i>Create New Discount</h6>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-dark w-100 fw-bold mt-2">Save Discount Campaign</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

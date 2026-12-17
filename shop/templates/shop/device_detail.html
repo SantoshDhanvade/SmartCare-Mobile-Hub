@@ -1,0 +1,87 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+{% block title %}{{ device.brand }} {{ device.model_name }} - Details{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-4">
+        <div class="row g-4">
+            <div class="col-md-5 text-center bg-light rounded-4 p-4">
+                <div class="device-gallery">
+                    {% for photo in device_images %}
+                        <figure>
+                            <img src="{{ photo.url }}" alt="{{ photo.caption|default:device.brand }}">
+                            {% if photo.caption %}<figcaption>{{ photo.caption }}</figcaption>{% endif %}
+                        </figure>
+                    {% empty %}
+                        <figure><img src="{% static 'shop/images/phone-front.svg' %}" alt="Front view illustration"><figcaption>Front</figcaption></figure>
+                        <figure><img src="{% static 'shop/images/phone-back.svg' %}" alt="Back view illustration"><figcaption>Back</figcaption></figure>
+                        <figure><img src="{% static 'shop/images/phone-side.svg' %}" alt="Side view illustration"><figcaption>Side</figcaption></figure>
+                    {% endfor %}
+                </div>
+                <div>
+                    {% if device.category == 'NEW' %}
+                        <span class="badge bg-primary fs-6 px-3 py-2">Brand New Sealed Unit</span>
+                    {% else %}
+                        <span class="badge bg-success fs-6 px-3 py-2">Certified Refurbished Phone</span>
+                    {% endif %}
+                </div>
+                <p class="text-muted small mt-3 mb-0">SKU: <code>{{ device.sku }}</code></p>
+                {% if device.imei_or_serial %}
+                    <p class="text-muted small mb-0">Verified Batch/IMEI: <code>{{ device.imei_or_serial }}</code></p>
+                {% endif %}
+            </div>
+
+            <div class="col-md-7">
+                <h2 class="fw-bold mb-1">{{ device.brand }} {{ device.model_name }}</h2>
+                <p class="text-muted mb-3">{{ device.color }} &bull; {{ device.ram_gb }}GB RAM &bull; {{ device.storage_gb }}GB Storage</p>
+
+                <div class="p-3 bg-light rounded-3 mb-3">
+                    {% if device.get_automatic_discount_amount > 0 %}
+                        <div class="text-muted text-decoration-line-through">Regular Price: ₹{{ device.base_price }}</div>
+                        <div class="display-6 fw-bold text-primary">₹{{ device.get_selling_price }}</div>
+                        <div class="text-success fw-semibold small">
+                            <i class="bi bi-tag-fill me-1"></i>Includes ₹{{ device.get_automatic_discount_amount }} discount ({{ device.active_discount.name }})
+                        </div>
+                    {% else %}
+                        <div class="display-6 fw-bold text-primary">₹{{ device.base_price }}</div>
+                    {% endif %}
+                    <div class="small text-muted mt-1">Inclusive of 18% GST &bull; Official Tax Invoice Receipt generated immediately on checkout</div>
+                </div>
+
+                {% if device.category == 'REFURBISHED' %}
+                <div class="alert alert-success small">
+                    <h6 class="fw-bold mb-1"><i class="bi bi-patch-check-fill me-1"></i>Certified Refurbished Provenance</h6>
+                    <div>Condition Grade: <strong>{{ device.refurbished_grade|default:"Grade A Certified" }}</strong></div>
+                    {% if device.source_trade_in %}
+                        <div>Sourced from store-inspected Customer Trade-In #{{ device.source_trade_in.id }} (Evaluated &amp; approved by {{ device.source_trade_in.inspected_by.username|default:"Store Admin" }}).</div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <h6 class="fw-bold mt-3">Technical Specifications</h6>
+                <div class="row g-2 small mb-3">
+                    <div class="col-sm-6"><div class="p-2 border rounded"><strong>Display:</strong> {{ device.screen_size }}</div></div>
+                    <div class="col-sm-6"><div class="p-2 border rounded"><strong>Processor:</strong> {{ device.processor }}</div></div>
+                    <div class="col-sm-6"><div class="p-2 border rounded"><strong>Cameras:</strong> {{ device.camera_specs }}</div></div>
+                    <div class="col-sm-6"><div class="p-2 border rounded"><strong>Battery:</strong> {{ device.battery_mah }} mAh</div></div>
+                    <div class="col-sm-6"><div class="p-2 border rounded"><strong>Warranty:</strong> {{ device.warranty_months }} Months</div></div>
+                    <div class="col-sm-6"><div class="p-2 border rounded"><strong>Stock Status:</strong> {{ device.stock_quantity }} Unit(s) Ready</div></div>
+                </div>
+
+                <p class="text-secondary small">{{ device.description }}</p>
+
+                <div class="d-flex gap-2 mt-3">
+                    {% if device.is_available and device.stock_quantity > 0 %}
+                        <a href="{% url 'shop:buy_device' device.pk %}" class="btn btn-primary btn-lg px-4 fw-bold">
+                            <i class="bi bi-bag-check-fill me-2"></i>Proceed to Buy &amp; Generate Receipt
+                        </a>
+                    {% else %}
+                        <button class="btn btn-secondary btn-lg" disabled>Out of Stock</button>
+                    {% endif %}
+                    <a href="{% url 'shop:home' %}" class="btn btn-outline-secondary btn-lg">Back to Catalog</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

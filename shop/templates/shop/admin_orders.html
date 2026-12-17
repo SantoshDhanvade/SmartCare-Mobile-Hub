@@ -1,0 +1,94 @@
+{% extends 'shop/base.html' %}
+{% block title %}Device Orders{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
+    <div>
+        <span class="badge bg-primary-subtle text-primary mb-1">ADMIN ORDERS</span>
+        <h3 class="fw-bold mb-0">Device Orders</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'shop:admin_dashboard' %}" class="btn btn-outline-secondary">Admin Home</a>
+        <a href="?{% if status_filter %}status={{ status_filter }}&amp;{% endif %}format=csv" class="btn btn-outline-success">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Print / Save PDF
+        </button>
+    </div>
+</div>
+
+<section id="printable-report" class="card border-0 shadow-sm print-report">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">Mobile Device Orders</h4>
+                <p class="text-muted mb-0">Order history, customer, payment, and fulfillment status.</p>
+            </div>
+            <div class="small text-muted">Orders shown: {{ orders|length }}</div>
+        </div>
+
+        <form method="get" class="row g-2 align-items-end mb-3 d-print-none">
+            <div class="col-sm-4 col-md-3">
+                <label for="order-status" class="form-label">Filter by status</label>
+                <select id="order-status" name="status" class="form-select">
+                    <option value="">All statuses</option>
+                    {% for code, label in status_choices %}
+                        <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary" type="submit">Apply filter</button>
+                <a href="{% url 'shop:admin_orders' %}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Device</th>
+                        <th>Qty</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Total</th>
+                        <th class="d-print-none">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>#{{ order.pk }}</td>
+                        <td>{{ order.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>{{ order.buyer.username }}</td>
+                        <td>{{ order.device.brand }} {{ order.device.model_name }}<div class="text-muted">{{ order.device.get_category_display }} · {{ order.device.sku }}</div></td>
+                        <td>{{ order.quantity }}</td>
+                        <td><span class="badge {% if order.status == 'CANCELLED' %}bg-danger{% elif order.status == 'DELIVERED' %}bg-success{% else %}bg-primary{% endif %}">{{ order.get_status_display }}</span></td>
+                        <td>{{ order.get_payment_method_display }}</td>
+                        <td class="fw-bold">₹{{ order.total_payable }}</td>
+                        <td class="d-print-none">
+                            <div class="d-flex flex-wrap gap-1">
+                                {% if order.receipt %}
+                                    <a href="{% url 'shop:receipt_detail' order.receipt.receipt_number %}" class="btn btn-sm btn-outline-primary">Receipt</a>
+                                {% endif %}
+                                {% if order.status == 'PAID' %}
+                                <form method="post" action="{% url 'shop:admin_order_delivered' order.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Mark delivered</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="9" class="text-center text-muted py-5">No device orders found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

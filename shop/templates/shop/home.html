@@ -1,0 +1,157 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+{% block title %}SmartCare Mobile Hub - Buy New, Refurbished, Sell Old & Repair{% endblock %}
+{% block content %}
+
+<!-- Hero Banner -->
+<div class="p-4 p-md-5 mb-4 rounded-4 text-white hero-banner shadow">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge bg-warning text-dark mb-2 px-3 py-2 fw-bold">ALL-IN-ONE MOBILE SHOP MANAGEMENT</span>
+            <h1 class="display-6 fw-bold mb-3">Buy New &amp; Certified Refurbished Phones, Sell Your Old Phone, or Book an Express Repair Slot</h1>
+            <p class="lead mb-4 text-white-50">
+                Every purchase, repair job, and old-phone trade-in includes official IMEI tracking, promotional discount codes, loyalty rewards, and instant printable GST receipts.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="?category=NEW" class="btn btn-warning fw-bold px-4"><i class="bi bi-phone me-1"></i>Shop New Phones</a>
+                <a href="?category=REFURBISHED" class="btn btn-light fw-bold px-4"><i class="bi bi-patch-check-fill text-success me-1"></i>Shop Refurbished</a>
+                <a href="{% url 'shop:sell_old_phone' %}" class="btn btn-outline-light px-3"><i class="bi bi-cash-stack me-1"></i>Sell Old Phone</a>
+                <a href="{% url 'shop:book_repair' %}" class="btn btn-outline-warning px-3"><i class="bi bi-wrench-adjustable me-1"></i>Book Repair Slot</a>
+            </div>
+        </div>
+        <div class="col-lg-4 d-none d-lg-block text-center">
+            <div class="bg-white bg-opacity-10 p-4 rounded-4 border border-light border-opacity-25">
+                <h5 class="text-warning fw-bold mb-3"><i class="bi bi-clock-history me-1"></i>Next Available Repair Slots</h5>
+                {% for s in available_slots|slice:":3" %}
+                    <div class="bg-dark bg-opacity-50 rounded-3 p-2 mb-2 text-start small">
+                        <div class="fw-bold text-white">{{ s.date }} | {{ s.start_time|time:"h:i A" }} - {{ s.end_time|time:"h:i A" }}</div>
+                        <div class="text-white-50">{{ s.technician_name }} &bull; <span class="text-warning">{{ s.available_capacity }} slots open</span></div>
+                    </div>
+                {% empty %}
+                    <p class="small text-white-50">Check the Repair Booking tab for full schedule.</p>
+                {% endfor %}
+                <a href="{% url 'shop:book_repair' %}" class="btn btn-sm btn-warning w-100 fw-semibold mt-2">Reserve Repair Slot Now</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter & Search Bar -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by brand, model, or specs...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-select">
+                    <option value="">All Categories (New &amp; Refurbished)</option>
+                    <option value="NEW" {% if selected_category == 'NEW' %}selected{% endif %}>Brand New Phones</option>
+                    <option value="REFURBISHED" {% if selected_category == 'REFURBISHED' %}selected{% endif %}>Certified Refurbished Phones</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="brand" class="form-select">
+                    <option value="">All Brands</option>
+                    {% for b in brands %}
+                        <option value="{{ b }}" {% if selected_brand == b %}selected{% endif %}>{{ b }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                <a href="{% url 'shop:home' %}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Device Catalog Grid -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0">
+        {% if selected_category == 'NEW' %}
+            <i class="bi bi-stars text-primary me-1"></i>Brand New Smartphones
+        {% elif selected_category == 'REFURBISHED' %}
+            <i class="bi bi-recycle text-success me-1"></i>Certified Refurbished Smartphones (Store Inspected)
+        {% else %}
+            <i class="bi bi-grid-fill text-primary me-1"></i>Available Smartphones ({{ devices|length }})
+        {% endif %}
+    </h4>
+</div>
+
+<div class="row g-4">
+    {% for device in devices %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 shadow-sm border-0 device-card">
+            <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
+                {% if device.category == 'NEW' %}
+                    <span class="badge bg-primary"><i class="bi bi-patch-check me-1"></i>BRAND NEW</span>
+                {% else %}
+                    <span class="badge bg-success"><i class="bi bi-recycle me-1"></i>CERTIFIED REFURBISHED</span>
+                {% endif %}
+                <span class="small text-muted">SKU: {{ device.sku }}</span>
+            </div>
+            <div class="product-card-image">
+                {% with photo=device.gallery_images|first %}
+                    {% if photo %}
+                        <img src="{{ photo.url }}" alt="{{ photo.caption|default:device.brand }}">
+                    {% else %}
+                        <img src="{% static 'shop/images/phone-front.svg' %}" alt="Phone product illustration">
+                    {% endif %}
+                {% endwith %}
+            </div>
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title fw-bold mb-1">{{ device.brand }} {{ device.model_name }}</h5>
+                <p class="text-muted small mb-2">{{ device.color }} &bull; {{ device.ram_gb }}GB RAM &bull; {{ device.storage_gb }}GB Storage</p>
+
+                {% if device.category == 'REFURBISHED' %}
+                    <div class="alert alert-success py-1 px-2 small mb-2">
+                        <i class="bi bi-shield-check me-1"></i><strong>{{ device.refurbished_grade|default:"Grade A Certified" }}</strong>
+                        {% if device.source_trade_in %}
+                            <span class="d-block text-muted">Restored from Verified Trade-In #{{ device.source_trade_in.id }}</span>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <ul class="list-unstyled small text-secondary mb-3">
+                    <li><i class="bi bi-display me-2 text-primary"></i>{{ device.screen_size }}</li>
+                    <li><i class="bi bi-cpu me-2 text-primary"></i>{{ device.processor }}</li>
+                    <li><i class="bi bi-camera me-2 text-primary"></i>{{ device.camera_specs }}</li>
+                    <li><i class="bi bi-shield-lock me-2 text-primary"></i>{{ device.warranty_months }} Months Official Store Warranty</li>
+                </ul>
+
+                <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-end">
+                    <div>
+                        {% if device.get_automatic_discount_amount > 0 %}
+                            <div class="text-decoration-line-through text-muted small">MRP: ₹{{ device.base_price }}</div>
+                            <div class="fs-4 fw-bold text-dark">₹{{ device.get_selling_price }}</div>
+                            <span class="badge bg-danger-subtle text-danger">Save ₹{{ device.get_automatic_discount_amount }} ({{ device.active_discount.name }})</span>
+                        {% else %}
+                            <div class="text-muted small">Store Price</div>
+                            <div class="fs-4 fw-bold text-dark">₹{{ device.base_price }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex flex-column gap-1">
+                        <a href="{% url 'shop:device_detail' device.pk %}" class="btn btn-outline-primary btn-sm">Details</a>
+                        <a href="{% url 'shop:buy_device' device.pk %}" class="btn btn-primary btn-sm fw-semibold">
+                            <i class="bi bi-cart-check me-1"></i>Buy Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-secondary text-center py-5">
+            <h5>No mobile phones matched your filter criteria.</h5>
+            <a href="{% url 'shop:home' %}" class="btn btn-primary mt-2">View All Inventory</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

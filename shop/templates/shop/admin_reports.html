@@ -1,0 +1,93 @@
+{% extends 'shop/base.html' %}
+{% block title %}Stock & Sales Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
+    <div>
+        <span class="badge bg-dark-subtle text-dark mb-1">ADMIN REPORTS</span>
+        <h3 class="fw-bold mb-0">Stock &amp; Sales Reports</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'shop:admin_dashboard' %}" class="btn btn-outline-secondary">Admin Home</a>
+        <a href="?type={{ report_type }}&amp;format=csv" class="btn btn-outline-success">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Print / Save PDF
+        </button>
+    </div>
+</div>
+
+<nav class="d-flex flex-wrap gap-2 mb-3 d-print-none" aria-label="Report type">
+    <a href="?type=all" class="btn btn-sm {% if report_type == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %}">All Stock</a>
+    <a href="?type=new" class="btn btn-sm {% if report_type == 'new' %}btn-primary{% else %}btn-outline-primary{% endif %}">New Phones</a>
+    <a href="?type=refurbished" class="btn btn-sm {% if report_type == 'refurbished' %}btn-success{% else %}btn-outline-success{% endif %}">Refurbished Phones</a>
+    <a href="?type=sold" class="btn btn-sm {% if report_type == 'sold' %}btn-warning{% else %}btn-outline-warning{% endif %}">Sold Devices</a>
+</nav>
+
+<section id="printable-report" class="card border-0 shadow-sm print-report">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">{{ report_title }}</h4>
+                <p class="text-muted mb-0">Generated {{ generated_at|date:"Y-m-d H:i" }}</p>
+            </div>
+            <div class="text-end">
+                <div><strong>{{ units_total }}</strong> {% if report_type == 'sold' %}units sold{% else %}units in stock{% endif %}</div>
+                <div class="text-muted">{% if report_type == 'sold' %}Sales total{% else %}Stock value{% endif %}: ₹{{ amount_total }}</div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small">
+                <thead class="table-light">
+                    {% if report_type == 'sold' %}
+                    <tr>
+                        <th>Order</th><th>Date</th><th>Customer</th><th>Device</th>
+                        <th>Type</th><th>Qty</th><th>Assigned IMEI</th><th>Status</th><th>Total</th>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <th>Device</th><th>Type</th><th>SKU</th><th>Stock</th>
+                        <th>Base Price</th><th>Current Price</th><th>Stock Value</th><th>Availability</th>
+                    </tr>
+                    {% endif %}
+                </thead>
+                <tbody>
+                    {% if report_type == 'sold' %}
+                        {% for order in orders %}
+                        <tr>
+                            <td>#{{ order.pk }}</td>
+                            <td>{{ order.created_at|date:"Y-m-d" }}</td>
+                            <td>{{ order.buyer.username }}</td>
+                            <td>{{ order.device.brand }} {{ order.device.model_name }}</td>
+                            <td>{{ order.device.get_category_display }}</td>
+                            <td>{{ order.quantity }}</td>
+                            <td>{{ order.assigned_imei }}</td>
+                            <td>{{ order.get_status_display }}</td>
+                            <td>₹{{ order.total_payable }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="9" class="text-center text-muted py-5">No completed sales found.</td></tr>
+                        {% endfor %}
+                    {% else %}
+                        {% for device in devices %}
+                        <tr>
+                            <td>{{ device.brand }} {{ device.model_name }}</td>
+                            <td>{{ device.get_category_display }}</td>
+                            <td>{{ device.sku }}</td>
+                            <td>{{ device.stock_quantity }}</td>
+                            <td>₹{{ device.base_price }}</td>
+                            <td>₹{{ device.get_selling_price }}</td>
+                            <td>₹{{ device.stock_value|floatformat:2 }}</td>
+                            <td>{% if device.is_available %}Available{% else %}Unavailable{% endif %}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="8" class="text-center text-muted py-5">No devices found.</td></tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

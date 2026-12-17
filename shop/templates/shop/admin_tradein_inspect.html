@@ -1,0 +1,62 @@
+{% extends 'shop/base.html' %}
+{% block title %}Inspect Old Phone #{{ trade_in.id }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-warning text-dark py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-search me-2"></i>Admin Inspection &amp; Buyback Approval: Trade-In #{{ trade_in.id }}</h5>
+                <a href="{% url 'shop:admin_tradeins' %}" class="btn btn-sm btn-dark">Back</a>
+            </div>
+            <div class="card-body p-4">
+                <div class="bg-light p-3 rounded border mb-4 small">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div><strong>Customer:</strong> {{ trade_in.seller.get_full_name|default:trade_in.seller.username }}</div>
+                            <div><strong>Device:</strong> {{ trade_in.brand }} {{ trade_in.model_name }} ({{ trade_in.ram_gb }}GB/{{ trade_in.storage_gb }}GB, {{ trade_in.color }})</div>
+                            <div><strong>IMEI Number:</strong> <code>{{ trade_in.imei_number }}</code></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div><strong>Reported Condition:</strong> {{ trade_in.get_condition_display }}</div>
+                            <div><strong>Box / Charger Included:</strong> Box: {{ trade_in.has_original_box|yesno:"Yes,No" }} | Charger: {{ trade_in.has_original_charger|yesno:"Yes,No" }}</div>
+                            <div><strong>Customer Expected Price:</strong> <span class="fw-bold text-primary">₹{{ trade_in.customer_expected_price }}</span></div>
+                        </div>
+                    </div>
+                    {% if trade_in.issue_description %}
+                        <div class="mt-2 border-top pt-2"><strong>Customer Notes:</strong> {{ trade_in.issue_description }}</div>
+                    {% endif %}
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.errors %}
+                        <div class="alert alert-danger small">{{ form.errors }}</div>
+                    {% endif %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Inspection Decision Status</label>
+                            {{ form.status }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Approved Buyback Payout Price (₹)</label>
+                            {{ form.admin_evaluated_price }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Estimated Shop Refurbishment Cost (₹)</label>
+                            {{ form.refurbishment_cost }}
+                            <div class="form-text">{{ form.refurbishment_cost.help_text }}</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">32-Point Hardware Diagnostic &amp; Inspection Remarks</label>
+                            {{ form.admin_inspection_notes }}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-bold mt-4">
+                        <i class="bi bi-check2-circle me-2"></i>Save Decision &amp; Issue Buyback Payment Voucher
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

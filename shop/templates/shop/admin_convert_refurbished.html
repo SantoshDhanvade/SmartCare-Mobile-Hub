@@ -1,0 +1,41 @@
+{% extends 'shop/base.html' %}
+{% block title %}Convert Bought Old Phone to Refurbished Stock{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-recycle me-2"></i>Add Bought Old Phone to Certified Refurbished Inventory</h5>
+                <a href="{% url 'shop:admin_tradeins' %}" class="btn btn-sm btn-light">Back</a>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-success small mb-4">
+                    <div class="fw-bold fs-6">{{ trade_in.brand }} {{ trade_in.model_name }} ({{ trade_in.ram_gb }}GB/{{ trade_in.storage_gb }}GB, {{ trade_in.color }})</div>
+                    <div>IMEI: <code>{{ trade_in.imei_number }}</code> &bull; Bought from: <strong>{{ trade_in.seller.username }}</strong></div>
+                    <div class="mt-1">
+                        Buyback Payout: <strong>₹{{ buy_cost }}</strong> + Refurbishment Cost: <strong>₹{{ refurb_cost }}</strong>
+                        &rarr; Suggested Refurbished Selling Price: <strong>₹{{ suggested_resale }}</strong>
+                    </div>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+                            {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-bold mt-4">
+                        <i class="bi bi-bag-plus-fill me-2"></i>Publish as Certified Refurbished Phone in Storefront
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

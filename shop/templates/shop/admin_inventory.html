@@ -1,0 +1,106 @@
+{% extends 'shop/base.html' %}
+{% block title %}Manage Phone Inventory (New & Refurbished){% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-box-seam me-2"></i>{{ category_title }} Inventory</h4>
+    <a href="{% url 'shop:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Admin Home</a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3 d-print-none">
+    <a href="{% url 'shop:admin_inventory' %}" class="btn btn-sm {% if not category_filter %}btn-dark{% else %}btn-outline-dark{% endif %}">All Phones</a>
+    <a href="{% url 'shop:admin_new_inventory' %}" class="btn btn-sm {% if category_filter == 'NEW' %}btn-primary{% else %}btn-outline-primary{% endif %}">New Phones</a>
+    <a href="{% url 'shop:admin_refurb_inventory' %}" class="btn btn-sm {% if category_filter == 'REFURBISHED' %}btn-success{% else %}btn-outline-success{% endif %}">Refurbished Phones</a>
+    <a href="{% url 'shop:admin_reports' %}" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-printer me-1"></i>Print / Export Reports</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="mb-0 fw-bold">{{ category_title }} ({{ devices|length }})</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Device</th>
+                                <th>Type</th>
+                                <th>SKU</th>
+                                <th>Base Price</th>
+                                <th>Discount</th>
+                                <th>Final Price</th>
+                                <th>Stock</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in devices %}
+                            <tr>
+                                <td>
+                                    {% with photo=d.gallery_images|first %}
+                                        {% if photo %}<img class="admin-product-thumb" src="{{ photo.url }}" alt="{{ photo.caption|default:d.brand }}">{% endif %}
+                                    {% endwith %}
+                                    <div class="fw-bold">{{ d.brand }} {{ d.model_name }}</div>
+                                    <div class="text-muted">{{ d.ram_gb }}GB/{{ d.storage_gb }}GB &bull; {{ d.color }}</div>
+                                    {% if d.source_trade_in %}
+                                        <span class="badge bg-success-subtle text-success">From Trade-In #{{ d.source_trade_in.id }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if d.category == 'NEW' %}
+                                        <span class="badge bg-primary">New</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Refurbished</span>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ d.sku }}</code></td>
+                                <td>₹{{ d.base_price }}</td>
+                                <td class="text-success">
+                                    {% if d.active_discount %}{{ d.active_discount.code }} (-₹{{ d.get_automatic_discount_amount }}){% else %}—{% endif %}
+                                </td>
+                                <td class="fw-bold">₹{{ d.get_selling_price }}</td>
+                                <td>
+                                    <span class="badge {% if d.stock_quantity > 0 %}bg-dark{% else %}bg-danger{% endif %}">{{ d.stock_quantity }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <a href="{% url 'shop:admin_device_edit' d.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                        <form method="post" action="{% url 'shop:admin_device_delete' d.pk %}" onsubmit="return confirm('Remove this device?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-1"></i>{{ add_title }}</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold mb-1">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                            {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 fw-bold mt-2">Save Device to Inventory</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

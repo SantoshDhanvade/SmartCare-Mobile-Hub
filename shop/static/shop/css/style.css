@@ -1,0 +1,82 @@
+/* Custom styles for SmartCare Mobile Hub */
+.hero-banner {
+    background:
+        linear-gradient(110deg, #0f172a 15%, rgba(30, 58, 138, 0.96) 58%, rgba(29, 78, 216, 0.72) 100%),
+        url("../images/store-banner.svg") right center / auto 100% no-repeat;
+}
+.product-card-image {
+    height: 220px;
+    padding: 1rem;
+    background: #f8fafc;
+}
+.product-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.device-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.75rem;
+    align-items: start;
+}
+.device-gallery figure {
+    margin: 0;
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    background: #fff;
+}
+.device-gallery img {
+    width: 100%;
+    height: 240px;
+    object-fit: contain;
+}
+.device-gallery figcaption {
+    color: #64748b;
+    font-size: 0.85rem;
+}
+.admin-product-thumb {
+    float: left;
+    width: 48px;
+    height: 56px;
+    margin-right: 0.5rem;
+    object-fit: contain;
+}
+.admin-gallery-thumb {
+    width: 100%;
+    height: 150px;
+    object-fit: contain;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    background: #f8fafc;
+}
+.device-card {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.device-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.12) !important;
+}
+@media print {
+    nav, footer, .d-print-none, .alert-dismissible {
+        display: none !important;
+    }
+    body {
+        background: #fff !important;
+    }
+    #printable-receipt {
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+        max-width: 100% !important;
+    }
+    .print-report {
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    .print-report .table-responsive {
+        overflow: visible !important;
+    }
+    .print-report table {
+        font-size: 9pt;
+    }
+}

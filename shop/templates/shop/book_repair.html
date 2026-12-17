@@ -1,0 +1,102 @@
+{% extends 'shop/base.html' %}
+{% block title %}Book Mobile Repair Slot - Express Care{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-tools me-2"></i>Book an Express Repair Slot for Your Old Phone</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.errors %}
+                        <div class="alert alert-danger small">{{ form.errors }}</div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select Available Technician Time Slot</label>
+                        {{ form.slot }}
+                        <div class="form-text">Slots are dynamically managed by Store Admin based on bench capacity.</div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phone Brand</label>
+                            {{ form.device_brand }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phone Model</label>
+                            {{ form.device_model }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">IMEI / Serial Number (Optional)</label>
+                            {{ form.imei_number }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Repair Issue Type</label>
+                            {{ form.issue_type }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Problem Description</label>
+                            {{ form.issue_description }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Repair Discount Promo Code (Optional)</label>
+                            {{ form.promo_code }}
+                            <div class="form-text">{{ form.promo_code.help_text }}</div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold mt-4">
+                        <i class="bi bi-calendar2-check me-2"></i>Confirm Repair Slot Booking
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-currency-rupee me-1"></i>Transparent Standard Repair Estimates</h6>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-striped mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Service Type</th>
+                            <th class="text-end">Base Estimate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Cracked / Broken Display Replacement</td><td class="text-end fw-bold">₹3,500</td></tr>
+                        <tr><td>Battery Drain / New OEM Battery</td><td class="text-end fw-bold">₹1,800</td></tr>
+                        <tr><td>Charging Port / Fast-Charge IC</td><td class="text-end fw-bold">₹1,200</td></tr>
+                        <tr><td>Camera Lens / Sensor Replacement</td><td class="text-end fw-bold">₹2,400</td></tr>
+                        <tr><td>Water / Liquid Damage Treatment</td><td class="text-end fw-bold">₹2,800</td></tr>
+                        <tr><td>OS Flashing / Software Unlock</td><td class="text-end fw-bold">₹800</td></tr>
+                        <tr><td>Motherboard Chip-Level Repair</td><td class="text-end fw-bold">₹4,500</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-secondary text-white py-2">
+                <h6 class="mb-0 small fw-bold">Live Slot Availability</h6>
+            </div>
+            <div class="card-body small">
+                {% for s in available_slots %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                        <div>
+                            <strong>{{ s.date }}</strong> ({{ s.start_time|time:"h:i A" }} - {{ s.end_time|time:"h:i A" }})
+                            <div class="text-muted">{{ s.technician_name }}</div>
+                        </div>
+                        <span class="badge bg-success">{{ s.available_capacity }} / {{ s.max_capacity }} Open</span>
+                    </div>
+                {% empty %}
+                    <p class="text-muted mb-0">No slots currently open. Ask Admin to add or expand repair slots.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

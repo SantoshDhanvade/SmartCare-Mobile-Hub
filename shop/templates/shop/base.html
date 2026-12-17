@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartCare Mobile Hub - Buy, Sell, Refurbish & Repair{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{% static 'shop/css/style.css' %}" rel="stylesheet">
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+
+<!-- Top Active Promo Banner -->
+{% if global_active_discounts %}
+<div class="bg-dark text-white py-1 small">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-tags-fill text-warning me-1"></i>
+            <strong>Live Store Offers:</strong>
+            {% for d in global_active_discounts %}
+                <span class="badge bg-warning text-dark ms-2">{{ d.code }}</span>
+                <span class="me-2">
+                    {% if d.discount_type == 'PERCENTAGE' %}{{ d.value }}% OFF{% else %}₹{{ d.value }} OFF{% endif %}
+                    ({{ d.get_scope_display }})
+                </span>
+            {% endfor %}
+        </div>
+        <div class="text-white-50 d-none d-md-block">Your trusted mobile store</div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Main Navigation -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'shop:home' %}">
+            <i class="bi bi-phone-vibrate-fill fs-4 me-2 text-warning"></i>
+            SmartCare Mobile Hub
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser %}
+                <li class="nav-item">
+                    <a class="btn btn-warning btn-sm fw-bold text-dark my-1 me-lg-2" href="{% url 'shop:admin_dashboard' %}">
+                        <i class="bi bi-speedometer2 me-1"></i>Admin Dashboard
+                        {% if pending_tradeins_count or pending_repairs_count %}
+                            <span class="badge bg-danger ms-1">{{ pending_tradeins_count|add:pending_repairs_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:admin_inventory' %}"><i class="bi bi-box-seam me-1"></i>Inventory</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:admin_orders' %}"><i class="bi bi-bag-check me-1"></i>Orders</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:admin_reports' %}"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Reports</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">More</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'shop:admin_tradeins' %}">Trade-ins</a></li>
+                        <li><a class="dropdown-item" href="{% url 'shop:admin_repairs' %}">Repairs</a></li>
+                        <li><a class="dropdown-item" href="{% url 'shop:admin_discounts' %}">Discounts</a></li>
+                        <li><a class="dropdown-item" href="{% url 'shop:admin_users' %}">Customers &amp; Staff</a></li>
+                    </ul>
+                </li>
+                    {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:home' %}?category=NEW"><i class="bi bi-bag-check me-1"></i>Buy New Phone</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:home' %}?category=REFURBISHED"><i class="bi bi-recycle me-1"></i>Certified Refurbished</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:sell_old_phone' %}"><i class="bi bi-cash-coin me-1"></i>Sell Old Phone</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:book_repair' %}"><i class="bi bi-tools me-1"></i>Book Repair Slot</a>
+                </li>
+                    {% endif %}
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:home' %}?category=NEW"><i class="bi bi-bag-check me-1"></i>Buy New Phone</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:home' %}?category=REFURBISHED"><i class="bi bi-recycle me-1"></i>Certified Refurbished</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:sell_old_phone' %}"><i class="bi bi-cash-coin me-1"></i>Sell Old Phone</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:book_repair' %}"><i class="bi bi-tools me-1"></i>Book Repair Slot</a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser %}
+                    <li class="nav-item me-2">
+                        <a class="btn btn-outline-light btn-sm" href="{% url 'shop:home' %}"><i class="bi bi-shop me-1"></i>Storefront</a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item me-2">
+                        <a class="btn btn-outline-warning btn-sm" href="{% url 'shop:admin_login' %}">
+                            <i class="bi bi-shield-lock me-1"></i>Admin Login
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if not user.is_staff and not user.is_superuser %}
+                    <li class="nav-item me-2">
+                        <a class="nav-link text-white fw-semibold" href="{% url 'shop:my_dashboard' %}">
+                            <i class="bi bi-person-circle me-1"></i>{{ user.first_name|default:user.username }}
+                            <span class="badge bg-light text-primary ms-1">My Orders & Receipts</span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item me-2 text-white small">{{ user.first_name|default:user.username }}</li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light btn-sm" href="{% url 'shop:logout' %}">Logout</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item me-2">
+                        <a class="btn btn-outline-warning btn-sm" href="{% url 'shop:admin_login' %}">
+                            <i class="bi bi-shield-lock me-1"></i>Admin Login
+                        </a>
+                    </li>
+                    <li class="nav-item me-2">
+                        <a class="btn btn-outline-light btn-sm" href="{% url 'shop:login' %}">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-warning btn-sm fw-semibold text-dark" href="{% url 'shop:register' %}">
+                            <i class="bi bi-person-plus-fill me-1"></i>Register
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Flash Messages -->
+<div class="container mt-3">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<!-- Page Content -->
+<main class="container my-4 flex-grow-1">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Footer -->
+<footer class="bg-dark text-white-50 py-4 mt-auto border-top">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center">
+        <div>
+            <h6 class="text-white mb-1"><i class="bi bi-phone-vibrate text-warning me-2"></i>SmartCare Mobile Hub</h6>
+            <p class="small mb-0">Complete Mobile Shop Management: Buy New &amp; Refurbished Phones, Sell Old Phones, Book Repair Slots &amp; Instant GST Receipts.</p>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

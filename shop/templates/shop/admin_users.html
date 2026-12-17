@@ -1,0 +1,74 @@
+{% extends 'shop/base.html' %}
+{% block title %}Manage Store Users & Loyalty Points{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-people-fill me-2"></i>Store Users, Customers &amp; Loyalty Directory</h4>
+    <a href="{% url 'shop:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Admin Home</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Username</th>
+                        <th>Full Name &amp; Contact</th>
+                        <th>Role</th>
+                        <th>Loyalty Points</th>
+                        <th>Activity (Purchases / Trade-Ins / Repairs)</th>
+                        <th class="text-end">Admin Controls</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td class="fw-bold">{{ u.username }}</td>
+                        <td>
+                            <div>{{ u.get_full_name|default:u.username }} ({{ u.email }})</div>
+                            {% if u.profile %}
+                                <div class="text-muted">{{ u.profile.phone_number }} &bull; {{ u.profile.city }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.is_staff %}
+                                <span class="badge bg-warning text-dark">Store Admin / Staff</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Customer</span>
+                            {% endif %}
+                        </td>
+                        <td class="fw-bold text-primary">
+                            {{ u.profile.loyalty_points|default:0 }} pts
+                        </td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary">{{ u.orders_count }} Bought</span>
+                            <span class="badge bg-success-subtle text-success">{{ u.tradeins_count }} Sold Old</span>
+                            <span class="badge bg-info-subtle text-info-emphasis">{{ u.repairs_count }} Repairs</span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-flex justify-content-end gap-2">
+                                <form method="post" class="d-inline-flex gap-1">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <input type="hidden" name="action" value="add_points">
+                                    <input type="number" name="points" value="100" class="form-control form-control-sm" style="width: 75px;">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">+Pts</button>
+                                </form>
+                                {% if u != request.user %}
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <input type="hidden" name="action" value="toggle_staff">
+                                    <button type="submit" class="btn btn-sm btn-outline-dark">Toggle Staff</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

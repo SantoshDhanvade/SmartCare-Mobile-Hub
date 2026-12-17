@@ -1,0 +1,72 @@
+{% extends 'shop/base.html' %}
+{% block title %}Checkout - {{ device.brand }} {{ device.model_name }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-shield-check me-2"></i>Complete Your Mobile Purchase</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Quantity</label>
+                        {{ form.quantity }}
+                        <div class="form-text">Available in store: {{ device.stock_quantity }} unit(s)</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Promotional Discount Code (Optional)</label>
+                        {{ form.promo_code }}
+                        <div class="form-text">{{ form.promo_code.help_text }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Payment Method</label>
+                        {{ form.payment_method }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Billing &amp; Delivery Address</label>
+                        {{ form.shipping_address }}
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">
+                        <i class="bi bi-receipt-cutoff me-2"></i>Confirm Payment &amp; Generate Tax Receipt
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h6 class="mb-0 fw-bold">Order Summary</h6>
+            </div>
+            <div class="card-body">
+                <span class="badge {% if device.category == 'NEW' %}bg-primary{% else %}bg-success{% endif %} mb-2">
+                    {{ device.get_category_display }}
+                </span>
+                <h5 class="fw-bold">{{ device.brand }} {{ device.model_name }}</h5>
+                <p class="small text-muted">{{ device.ram_gb }}GB RAM / {{ device.storage_gb }}GB Storage &bull; {{ device.color }}</p>
+                <hr>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Unit Base Price:</span>
+                    <strong>₹{{ device.base_price }}</strong>
+                </div>
+                {% if device.get_automatic_discount_amount > 0 %}
+                <div class="d-flex justify-content-between mb-2 text-success">
+                    <span>Store Offer ({{ device.active_discount.name }}):</span>
+                    <strong>- ₹{{ device.get_automatic_discount_amount }}</strong>
+                </div>
+                {% endif %}
+                <div class="d-flex justify-content-between border-top pt-2 fs-5 fw-bold text-primary">
+                    <span>Effective Unit Price:</span>
+                    <span>₹{{ device.get_selling_price }}</span>
+                </div>
+                <p class="small text-muted mt-2 mb-0">
+                    <i class="bi bi-info-circle me-1"></i>Any additional promo code entered on the left will be stacked on top of this price!
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

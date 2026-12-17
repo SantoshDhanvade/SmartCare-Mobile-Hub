@@ -1,0 +1,118 @@
+{% extends 'shop/base.html' %}
+{% block title %}Official Receipt {{ receipt.receipt_number }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+    <a href="{% url 'shop:my_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+    <button onclick="window.print()" class="btn btn-primary fw-bold">
+        <i class="bi bi-printer-fill me-2"></i>Print / Save Official PDF Receipt
+    </button>
+</div>
+
+<div class="card shadow border-0 p-4 p-md-5 mx-auto" style="max-width: 850px;" id="printable-receipt">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+        <div>
+            <h3 class="fw-bold text-primary mb-1"><i class="bi bi-phone-vibrate-fill me-2"></i>SmartCare Mobile Hub</h3>
+            <div class="small text-muted">Shop 14, Linking Road, Bandra West, Mumbai, Maharashtra 400050</div>
+            <div class="small text-muted">GSTIN: 27AABCS1429B1Z5 &bull; Helpline: +91 98200 11223</div>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-dark fs-6 mb-2">{{ receipt.get_receipt_type_display }}</span>
+            <div class="fw-bold fs-5">Receipt #: <code>{{ receipt.receipt_number }}</code></div>
+            <div class="small text-muted">Issued: {{ receipt.issued_at|date:"d M Y, h:i A" }}</div>
+        </div>
+    </div>
+
+    <div class="row mb-4 small">
+        <div class="col-sm-6">
+            <h6 class="fw-bold text-uppercase text-muted mb-1">Customer Details</h6>
+            <div class="fw-bold fs-6">{{ receipt.customer.get_full_name|default:receipt.customer.username }}</div>
+            <div>Username: {{ receipt.customer.username }} &bull; Email: {{ receipt.customer.email }}</div>
+            {% if receipt.customer.profile %}
+                <div>Phone: {{ receipt.customer.profile.phone_number }}</div>
+                <div>Address: {{ receipt.customer.profile.address }}, {{ receipt.customer.profile.city }}</div>
+            {% endif %}
+        </div>
+        <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+            <h6 class="fw-bold text-uppercase text-muted mb-1">Payment &amp; Reference</h6>
+            <div>Payment Mode: <strong>{{ receipt.payment_method }}</strong></div>
+            {% if receipt.purchase_order %}
+                <div>Order Ref: #{{ receipt.purchase_order.id }} ({{ receipt.purchase_order.get_status_display }})</div>
+                <div>Assigned IMEI: <code>{{ receipt.purchase_order.assigned_imei }}</code></div>
+            {% elif receipt.repair_booking %}
+                <div>Repair Job Ref: #{{ receipt.repair_booking.id }} ({{ receipt.repair_booking.get_status_display }})</div>
+                <div>Repair Slot: {{ receipt.repair_booking.slot.date }}</div>
+            {% elif receipt.trade_in %}
+                <div>Trade-In Ref: #{{ receipt.trade_in.id }} (Old Phone Buyback)</div>
+                <div>Device IMEI: <code>{{ receipt.trade_in.imei_number }}</code></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Description of Purchased Device / Repair Service / Buyback Item</th>
+                    <th class="text-end" style="width: 160px;">Amount (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <div class="fw-bold">{{ receipt.item_summary }}</div>
+                        {% if receipt.repair_booking %}
+                            <div class="small text-muted mt-1">
+                                Service Fee: ₹{{ receipt.repair_booking.service_charge }} |
+                                Replacement Parts Cost: ₹{{ receipt.repair_booking.parts_cost }} |
+                                Parts Used: {{ receipt.repair_booking.parts_replaced|default:"Standard Calibration" }}
+                            </div>
+                        {% endif %}
+                        {% if receipt.purchase_order and receipt.purchase_order.promo_code_used %}
+                            <div class="small text-success mt-1">
+                                Applied Promo Code: <strong>{{ receipt.purchase_order.promo_code_used }}</strong> (-₹{{ receipt.purchase_order.promo_discount_amount }})
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-semibold">₹{{ receipt.subtotal }}</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td class="text-end">Gross Subtotal:</td>
+                    <td class="text-end">₹{{ receipt.subtotal }}</td>
+                </tr>
+                <tr>
+                    <td class="text-end text-success">Total Discounts Applied:</td>
+                    <td class="text-end text-success">- ₹{{ receipt.discount_amount }}</td>
+                </tr>
+                <tr>
+                    <td class="text-end text-muted small">Included GST (18% Tax Component):</td>
+                    <td class="text-end text-muted small">₹{{ receipt.tax_amount }}</td>
+                </tr>
+                <tr class="table-dark fs-5 fw-bold">
+                    <td class="text-end">Net Grand Total:</td>
+                    <td class="text-end">₹{{ receipt.grand_total }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    {% if receipt.notes %}
+    <div class="alert alert-light border small mb-4">
+        <strong>Warranty &amp; Store Remarks:</strong> {{ receipt.notes }}
+    </div>
+    {% endif %}
+
+    <div class="d-flex justify-content-between align-items-end pt-4 border-top small text-muted">
+        <div>
+            <div>Thank you for choosing SmartCare Mobile Hub!</div>
+            <div>Computer-generated digital transaction record — valid for warranty claims.</div>
+        </div>
+        <div class="text-end">
+            <div class="border-top border-dark pt-1 px-4 text-dark fw-semibold">Authorized Store Signatory</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

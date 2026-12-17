@@ -1,0 +1,220 @@
+{% extends 'shop/base.html' %}
+{% block title %}My Customer Dashboard - Orders, Trade-Ins, Repairs & Receipts{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Welcome, {{ user.get_full_name|default:user.username }}</h3>
+        <p class="text-muted small mb-0">
+            <i class="bi bi-geo-alt me-1"></i>{{ profile.address|default:"Store Customer" }}, {{ profile.city }} &bull;
+            <i class="bi bi-telephone me-1"></i>{{ profile.phone_number }}
+        </p>
+    </div>
+    <div class="bg-warning text-dark px-3 py-2 rounded-3 fw-bold shadow-sm">
+        <i class="bi bi-award-fill me-1"></i>Loyalty Points: {{ profile.loyalty_points }} pts
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-primary text-white">
+            <div class="card-body">
+                <div class="small text-white-50">Phones Bought</div>
+                <div class="fs-3 fw-bold">{{ orders.count }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-success text-white">
+            <div class="card-body">
+                <div class="small text-white-50">Old Phones Sold / Trade-Ins</div>
+                <div class="fs-3 fw-bold">{{ trade_ins.count }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-info text-dark">
+            <div class="card-body">
+                <div class="small">Repair Bookings</div>
+                <div class="fs-3 fw-bold">{{ repairs.count }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-dark text-white">
+            <div class="card-body">
+                <div class="small text-white-50">Generated Receipts</div>
+                <div class="fs-3 fw-bold">{{ receipts.count }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 1. Official Receipts Table -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-receipt-cutoff text-warning me-2"></i>My Official Store Receipts &amp; Tax Invoices</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Receipt #</th>
+                        <th>Type</th>
+                        <th>Item / Service Details</th>
+                        <th>Subtotal</th>
+                        <th>Discount</th>
+                        <th>Grand Total</th>
+                        <th>Date</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in receipts %}
+                    <tr>
+                        <td class="fw-bold"><code>{{ r.receipt_number }}</code></td>
+                        <td>
+                            {% if r.receipt_type == 'PURCHASE' %}
+                                <span class="badge bg-primary">Purchase Invoice</span>
+                            {% elif r.receipt_type == 'REPAIR' %}
+                                <span class="badge bg-info text-dark">Repair Receipt</span>
+                            {% else %}
+                                <span class="badge bg-success">Buyback Voucher</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.item_summary }}</td>
+                        <td>₹{{ r.subtotal }}</td>
+                        <td class="text-success">-₹{{ r.discount_amount }}</td>
+                        <td class="fw-bold">₹{{ r.grand_total }}</td>
+                        <td>{{ r.issued_at|date:"d M Y" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'shop:receipt_detail' r.receipt_number %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-printer me-1"></i>View / Print Receipt
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8" class="text-center py-3 text-muted">No receipts generated yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Bought Phones -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-bag-check-fill me-2"></i>My Purchased Phones (New &amp; Refurbished)</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Device</th>
+                        <th>Category</th>
+                        <th>IMEI</th>
+                        <th>Total Paid</th>
+                        <th>Status</th>
+                        <th class="text-end">Receipt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td>#{{ o.id }}</td>
+                        <td class="fw-bold">{{ o.device.brand }} {{ o.device.model_name }} (x{{ o.quantity }})</td>
+                        <td><span class="badge bg-secondary">{{ o.device.get_category_display }}</span></td>
+                        <td><code>{{ o.assigned_imei }}</code></td>
+                        <td class="fw-bold">₹{{ o.total_payable }}</td>
+                        <td><span class="badge bg-success">{{ o.get_status_display }}</span></td>
+                        <td class="text-end">
+                            {% if o.receipt %}
+                                <a href="{% url 'shop:receipt_detail' o.receipt.receipt_number %}" class="btn btn-sm btn-primary">Receipt</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center py-3 text-muted">No phone purchases yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Repair Bookings & Old Phone Trade-Ins -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-info-emphasis"><i class="bi bi-tools me-2"></i>My Repair Slot Bookings</h6>
+                <a href="{% url 'shop:book_repair' %}" class="btn btn-sm btn-outline-primary">+ Book Repair</a>
+            </div>
+            <div class="card-body">
+                {% for rep in repairs %}
+                    <div class="border rounded p-3 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ rep.device_brand }} {{ rep.device_model }} ({{ rep.get_issue_type_display }})</strong>
+                            <span class="badge {% if rep.status == 'COMPLETED' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ rep.get_status_display }}
+                            </span>
+                        </div>
+                        <div class="small text-muted">Slot: {{ rep.slot.date }} ({{ rep.slot.start_time|time:"h:i A" }}) &bull; Tech: {{ rep.slot.technician_name }}</div>
+                        <div class="small mt-1">Final/Est. Cost: <strong>₹{{ rep.final_cost }}</strong> (Discount: ₹{{ rep.discount_amount }})</div>
+                        {% if rep.parts_replaced %}
+                            <div class="small text-secondary">Parts Replaced: {{ rep.parts_replaced }}</div>
+                        {% endif %}
+                        {% if rep.receipt %}
+                            <div class="mt-2">
+                                <a href="{% url 'shop:receipt_detail' rep.receipt.receipt_number %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-receipt me-1"></i>Repair Receipt ({{ rep.receipt.receipt_number }})
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-0">No repair bookings yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-success"><i class="bi bi-cash-coin me-2"></i>My Old Phone Trade-Ins</h6>
+                <a href="{% url 'shop:sell_old_phone' %}" class="btn btn-sm btn-outline-success">+ Sell Old Phone</a>
+            </div>
+            <div class="card-body">
+                {% for t in trade_ins %}
+                    <div class="border rounded p-3 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ t.brand }} {{ t.model_name }} ({{ t.storage_gb }}GB)</strong>
+                            <span class="badge {% if t.status == 'PENDING' %}bg-warning text-dark{% elif t.status == 'REJECTED' %}bg-danger{% else %}bg-success{% endif %}">
+                                {{ t.get_status_display }}
+                            </span>
+                        </div>
+                        <div class="small text-muted">IMEI: <code>{{ t.imei_number }}</code> &bull; Expected: ₹{{ t.customer_expected_price }}</div>
+                        {% if t.admin_evaluated_price %}
+                            <div class="small text-success fw-bold mt-1">Store Approved Buyback Payout: ₹{{ t.admin_evaluated_price }}</div>
+                        {% endif %}
+                        {% if t.receipt %}
+                            <div class="mt-2">
+                                <a href="{% url 'shop:receipt_detail' t.receipt.receipt_number %}" class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-receipt me-1"></i>Buyback Voucher ({{ t.receipt.receipt_number }})
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-0">No old phone trade-ins submitted yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
